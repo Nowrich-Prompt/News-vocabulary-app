@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Spotting Fake News in Viral Posts</title>
+<style>
+:root{
+  --bg:#f6f7fb;--card:#fff;--ink:#1d2433;--muted:#5c667a;--line:#d9deea;
+  --brand:#3157d5;--brand2:#eef2ff;--good:#167a4a;--bad:#b42318;--warn:#9a5b00;
+  --shadow:0 10px 28px rgba(30,42,80,.08);--r:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+header{background:linear-gradient(135deg,#243b91,#4d6cff);color:#fff;padding:26px 16px 18px}
+.wrap{max-width:1120px;margin:auto}
+h1{margin:0 0 8px;font-size:clamp(1.7rem,5vw,3rem)}
+h2{font-size:1.45rem;margin:0 0 12px}
+h3{margin:10px 0 6px}
+p{margin:8px 0}
+.badge{display:inline-block;background:#fff;color:#243b91;padding:6px 10px;border-radius:999px;font-weight:700;font-size:.85rem;margin:4px 5px 4px 0}
+nav{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 3px 16px rgba(0,0,0,.04)}
+.navrow{display:flex;gap:8px;overflow:auto;padding:10px 12px}
+.navrow button{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 12px;font-weight:700;color:#253052}
+.navrow button.active,.primary{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important}
+main{padding:18px 14px 70px}
+section{display:none}
+section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin:14px 0}
+.grid{display:grid;gap:14px}
+@media(min-width:760px){.grid.two{grid-template-columns:1fr 1fr}.grid.three{grid-template-columns:repeat(3,1fr)}}
+label{font-weight:750;display:block;margin:9px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #bfc7da;border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:92px;resize:vertical}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 13px;font-weight:800;background:#e8ecf7;color:#1d2b57;margin:4px 4px 4px 0}
+button:hover{filter:brightness(.97)}
+button:focus,input:focus,select:focus,textarea:focus{outline:3px solid #ffcc66;outline-offset:2px}
+.danger{background:#fde9e7!important;color:var(--bad)!important}
+.good{background:#e7f6ef!important;color:var(--good)!important}
+.warn{background:#fff4df!important;color:var(--warn)!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small{font-size:.9rem;color:var(--muted)}
+.status{min-height:26px;font-weight:800;margin-top:8px}
+.ok{color:var(--good)}.no{color:var(--bad)}.maybe{color:var(--warn)}
+.progress{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 14px;box-shadow:var(--shadow)}
+.meter{height:12px;background:#e7eaf3;border-radius:999px;overflow:hidden}
+.meter span{display:block;height:100%;background:linear-gradient(90deg,#21a67a,#3157d5);width:0%}
+.word{border-left:6px solid #3157d5}
+.hiddenDef{display:none}
+.pill{padding:5px 9px;border-radius:999px;background:var(--brand2);font-weight:800;font-size:.82rem;display:inline-block;margin:2px}
+.choice{display:block;width:100%;text-align:left;margin:7px 0;background:#f4f6fb;border:1px solid var(--line)}
+.choice.selected{border-color:var(--brand);background:#edf1ff}
+.feedback{padding:10px;border-radius:12px;margin-top:8px;background:#f4f6fb}
+.noteItem{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fbfcff;margin:10px 0}
+.rubric td,.rubric th{border:1px solid var(--line);padding:8px;text-align:left}
+.rubric{border-collapse:collapse;width:100%;font-size:.92rem}
+footer{padding:20px;color:var(--muted);text-align:center}
+@media print{
+  nav,header .row,.noPrint,button,input[type=file]{display:none!important}
+  body{background:#fff}
+  section{display:block!important}
+  .card{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Spotting Fake News in Viral Posts</h1>
+    <p>5th Grade media literacy vocabulary app for evaluating source credibility and identifying misleading claims.</p>
+    <span class="badge">Grade 5</span><span class="badge">Media Literacy</span><span class="badge">40 Minute Activity</span>
+  </div>
+</header>
+
+<nav aria-label="App sections">
+  <div class="wrap navrow" id="nav"></div>
+</nav>
+
+<main class="wrap">
+  <div class="progress" aria-live="polite">
+    <strong id="hello">Welcome, learner.</strong>
+    <p class="small" id="progressText">Start by adding your student information.</p>
+    <div class="meter"><span id="meterFill"></span></div>
+  </div>
+
+  <section id="start" class="active">
+    <div class="card">
+      <h2>Student Start</h2>
+      <p>Enter your information so your final report clearly belongs to you.</p>
+      <div class="grid two">
+        <div><label for="studentName">Student name</label><input id="studentName" autocomplete="name"></div>
+        <div><label for="className">Class or section</label><input id="className" placeholder="Example: Room 5B"></div>
+        <div><label for="dateField">Date</label><input id="dateField" type="date"></div>
+        <div><label for="teacherName">Teacher name, optional</label><input id="teacherName"></div>
+      </div>
+      <p><span class="pill">Grade 5</span><span class="pill">Topic: Fake News in Viral Posts</span></p>
+      <p><strong>Learning goal:</strong> Evaluate source credibility and identify misleading claims.</p>
+      <div class="row">
+        <button class="primary" onclick="saveStart()">Start Lesson</button>
+        <button onclick="loadState(true)">Continue Saved Session</button>
+        <button class="danger" onclick="resetAll()">Reset All</button>
+      </div>
+      <div id="startStatus" class="status"></div>
+    </div>
+  </section>
+
+  <section id="vocab">
+    <div class="card">
+      <h2>Vocabulary Builder</h2>
+      <p>Explore 10 words: 6 Tier 2 academic words and 4 Tier 3 media literacy words.</p>
+      <div class="grid three">
+        <div><label for="vSearch">Search words</label><input id="vSearch" oninput="renderVocab()" placeholder="claim, source, verify..."></div>
+        <div><label for="vTier">Filter by tier</label><select id="vTier" onchange="renderVocab()"><option value="all">All</option><option>Tier 2</option><option>Tier 3</option></select></div>
+        <div><label for="vSort">Sort</label><select id="vSort" onchange="renderVocab()"><option value="az">A to Z</option><option value="tier">By tier</option><option value="learned">Learned first</option></select></div>
+      </div>
+      <button class="danger" onclick="resetLearned()">Reset Learned Progress</button>
+      <div id="vocabList" class="grid two"></div>
+    </div>
+  </section>
+
+  <section id="context">
+    <div class="card">
+      <h2>Context Practice</h2>
+      <p>Read each short viral-post scenario. Choose the best vocabulary word, explain your evidence, then check your answer.</p>
+      <div id="contextList"></div>
+    </div>
+  </section>
+
+  <section id="detective">
+    <div class="card">
+      <h2>Word Detective Tasks</h2>
+      <p>Practice spotting meaning clues, misleading word use, and evidence.</p>
+      <div id="detectiveList"></div>
+    </div>
+  </section>
+
+  <section id="quiz">
+    <div class="card">
+      <h2>Mini Quiz</h2>
+      <p>Answer 5 questions. You will get feedback, explanations, an attempt count, and your best saved score.</p>
+      <p><strong>Attempts:</strong> <span id="attempts">0</span> | <strong>Best score:</strong> <span id="bestScore">0/5</span></p>
+      <div id="quizList"></div>
+      <button class="primary" onclick="checkQuiz()">Check Quiz</button>
+      <button onclick="retryQuiz()">Retry</button>
+      <div id="quizStatus" class="status"></div>
+    </div>
+  </section>
+
+  <section id="journal">
+    <div class="card">
+      <h2>Student Journal</h2>
+      <p>Add notes that show your thinking. Blank notes will not save.</p>
+      <input type="hidden" id="editNoteId">
+      <div class="grid two">
+        <div><label for="noteType">Note type</label><select id="noteType"><option>Reflection</option><option>Evidence</option><option>Vocabulary</option><option>Question</option><option>Teacher Note</option></select></div>
+        <div><label for="noteTitle">Short title</label><input id="noteTitle" placeholder="Example: Trustworthy source"></div>
+      </div>
+      <label for="noteText">Note</label><textarea id="noteText" placeholder="Write your thinking here..."></textarea>
+      <button class="primary" onclick="saveNote()">Save Note</button><button onclick="clearNoteForm()">Clear Form</button>
+      <div id="journalStatus" class="status"></div>
+      <hr>
+      <div class="grid three">
+        <div><label for="jSearch">Search notes</label><input id="jSearch" oninput="renderNotes()"></div>
+        <div><label for="jFilter">Filter</label><select id="jFilter" onchange="renderNotes()"><option>All</option><option>Reflection</option><option>Evidence</option><option>Vocabulary</option><option>Question</option><option>Teacher Note</option></select></div>
+        <div><label for="jSort">Sort</label><select id="jSort" onchange="renderNotes()"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="type">By type</option></select></div>
+      </div>
+      <div id="noteList"></div>
+    </div>
+  </section>
+
+  <section id="teacher">
+    <div class="card">
+      <h2>Teacher Panel</h2>
+      <p><strong>Objective:</strong> Students will use vocabulary to judge source credibility and identify misleading claims in viral-style posts.</p>
+      <div id="teacherPack"></div>
+      <label for="teacherNotes">Editable teacher notes</label>
+      <textarea id="teacherNotes" placeholder="Add class observations, grouping notes, or follow-up ideas..."></textarea>
+      <button class="primary" onclick="saveTeacherNotes()">Save Teacher Notes</button>
+      <button onclick="copyTeacherPack()">Copy Teacher Pack</button>
+      <button class="danger" onclick="clearTeacherNotes()">Clear Teacher Notes</button>
+      <div id="teacherStatus" class="status"></div>
+    </div>
+  </section>
+
+  <section id="diff">
+    <div class="card">
+      <h2>Differentiation Studio</h2>
+      <p>Choose supports for mixed reading levels, English learners, small groups, independent work, and fast finishers.</p>
+      <label for="supportFilter">Filter supports</label>
+      <select id="supportFilter" onchange="renderSupports()">
+        <option>All</option><option>Struggling Readers</option><option>English Learners</option><option>Advanced Learners</option><option>Small Groups</option><option>Independent Work</option><option>Fast Finishers</option>
+      </select>
+      <button class="danger" onclick="clearFavorites()">Clear Favorites</button>
+      <div id="supportList" class="grid two"></div>
+    </div>
+  </section>
+
+  <section id="final">
+    <div class="card">
+      <h2>Final Review and Assessment</h2>
+      <div id="finalSummary"></div>
+      <h3>4-Level Rubric Summary</h3>
+      <table class="rubric">
+        <tr><th>Level</th><th>What it means</th></tr>
+        <tr><td>4 - Strong</td><td>Explains credibility using evidence and spots misleading claims clearly.</td></tr>
+        <tr><td>3 - Ready</td><td>Usually identifies credible sources and gives some evidence.</td></tr>
+        <tr><td>2 - Developing</td><td>Needs support explaining why a claim may be misleading.</td></tr>
+        <tr><td>1 - Beginning</td><td>Needs reteaching on source, claim, evidence, and verification.</td></tr>
+      </table>
+      <div class="row noPrint">
+        <button class="primary" onclick="window.print()">Print Report</button>
+        <button onclick="downloadTXT()">Download TXT</button>
+        <button onclick="downloadCSV()">Download CSV</button>
+        <button onclick="exportJSON()">Export Progress JSON</button>
+        <label class="pill" for="importFile">Import JSON</label><input id="importFile" type="file" accept=".json,application/json" onchange="importJSON(event)">
+        <button class="danger" onclick="resetAll()">Clear All Data</button>
+        <button onclick="downloadPNG()">Download Summary Card PNG</button>
+      </div>
+      <div id="finalStatus" class="status"></div>
+      <canvas id="summaryCanvas" width="900" height="520" style="display:none"></canvas>
+    </div>
+  </section>
+</main>
+
+<footer>Offline single-file classroom app. Progress saves in this browser.</footer>
+
+<script>
+const KEY="fakeNewsVocabGrade5_v1";
+const sections=[
+  ["start","Student Start"],["vocab","Vocabulary"],["context","Context Practice"],["detective","Word Detective"],
+  ["quiz","Mini Quiz"],["journal","Journal"],["teacher","Teacher Panel"],["diff","Differentiation"],["final","Final Review"]
+];
+const vocab=[
+ {w:"biased",tier:"Tier 2",d:"Showing one side more strongly than others.",c:"The post sounded biased because it only praised one team and ignored facts about the other team.",m:"Bias can make information feel persuasive even when it is incomplete.",e:"Example: A review that only lists good details because a friend wrote it. Non-example: A report that fairly compares both sides.",p:"Find one word in a post that shows a strong opinion."},
+ {w:"claim",tier:"Tier 2",d:"A statement that says something is true.",c:"The viral post made the claim that homework would be banned next week.",m:"Readers need to check claims before sharing them.",e:"Example: 'This snack improves memory.' Non-example: 'I like this snack.'",p:"Write one claim you have seen online."},
+ {w:"credible",tier:"Tier 2",d:"Able to be trusted because it has good evidence or expertise.",c:"A school library page was more credible than an unknown account.",m:"Credible sources help readers make safer choices.",e:"Example: A health article from a children’s hospital. Non-example: A random post with no author.",p:"Name one clue that makes a source credible."},
+ {w:"evidence",tier:"Tier 2",d:"Facts, examples, or details that support an answer or claim.",c:"Maya used evidence from the article date and author to explain her answer.",m:"Evidence turns a guess into a reasoned judgment.",e:"Example: A quote from a named expert. Non-example: 'Everybody says so.'",p:"Underline a detail that supports a claim."},
+ {w:"misleading",tier:"Tier 2",d:"Causing someone to believe something that is not fully true.",c:"The headline was misleading because the story was about one classroom, not the whole country.",m:"Misleading posts can spread confusion quickly.",e:"Example: A cropped photo that hides important context. Non-example: A clear correction with the full story.",p:"Explain how a headline could mislead a reader."},
+ {w:"verify",tier:"Tier 2",d:"To check whether information is true or accurate.",c:"Before sharing, Jordan tried to verify the claim on two trusted websites.",m:"Verification helps stop rumors from spreading.",e:"Example: Checking the date, author, and another source. Non-example: Sharing because the post has many likes.",p:"List two ways to verify a viral post."},
+ {w:"algorithm",tier:"Tier 3",d:"A set of steps a website or app uses to decide what to show people.",c:"The algorithm showed Sam more pet videos after he watched three in a row.",m:"Algorithms can make popular posts appear more trustworthy than they really are.",e:"Example: A feed recommending similar videos. Non-example: A printed book shelf.",p:"How might an algorithm make a rumor spread?"},
+ {w:"clickbait",tier:"Tier 3",d:"A dramatic headline or image made mainly to get clicks.",c:"The title 'You Won’t Believe What Happened at Lunch!' was clickbait.",m:"Clickbait can distract readers from checking facts.",e:"Example: A shocking headline with little proof. Non-example: A clear title that matches the article.",p:"Rewrite a clickbait headline to make it accurate."},
+ {w:"source",tier:"Tier 3",d:"The person, group, website, or document where information comes from.",c:"The source of the post was an account with no name or contact information.",m:"Knowing the source helps readers judge trustworthiness.",e:"Example: A named news site or school announcement. Non-example: 'Someone told me.'",p:"Find the source of a classroom text or webpage."},
+ {w:"viral",tier:"Tier 3",d:"Spreading very quickly from person to person online.",c:"The funny image went viral after thousands of students shared it.",m:"Viral does not always mean true.",e:"Example: A video shared by many accounts in one day. Non-example: A private note only one person sees.",p:"Explain why a viral post still needs checking."}
+];
+const contexts=[
+ {text:"A post says, 'All school lunches will be replaced by candy tomorrow!' It has 10,000 shares but no author, date, or school link.",ans:"source",ex:"The missing author and school link are source clues."},
+ {text:"A headline says, 'This one trick makes every student get an A!' The article mostly asks readers to click next.",ans:"clickbait",ex:"The headline is dramatic and built to get clicks."},
+ {text:"A video clip shows only five seconds of a principal speaking. The caption says the principal hates recess, but the full video says recess will be longer.",ans:"misleading",ex:"The short clip hides important context."},
+ {text:"Nia checks the post on the school website and a local newspaper before sharing it with her group.",ans:"verify",ex:"She is checking the information with trusted sources."}
+];
+const detectives=[
+ {type:"select",title:"Synonym clue",q:"Which word best matches 'trustworthy'?",opts:["viral","credible","clickbait","biased"],ans:"credible",ex:"Credible means able to be trusted."},
+ {type:"select",title:"Misleading use detection",q:"A post says, 'This is verified!' but gives no source, author, or evidence. What is the biggest problem?",opts:["The word verified is being used without proof.","The post is too short.","The post has a boring title.","The reader must agree."],ans:"The word verified is being used without proof.",ex:"A claim of verification needs evidence."},
+ {type:"select",title:"Evidence selection",q:"Which detail is the best evidence that a post may not be credible?",opts:["It has a bright picture.","It has no author and no date.","It is about school.","It uses short sentences."],ans:"It has no author and no date.",ex:"Author and date help readers judge a source."},
+ {type:"response",title:"Constructed response",q:"In 2-3 sentences, explain why 'viral' does not always mean 'true.'",key:"viralReflection"}
+];
+const quiz=[
+ {q:"A claim is...",opts:["a source with an author","a statement saying something is true","a website password","a picture caption only"],ans:"a statement saying something is true",ex:"A claim states that something is true."},
+ {q:"Which action best verifies a viral post?",opts:["Count the emojis","Check two credible sources","Share it fast","Read only the headline"],ans:"Check two credible sources",ex:"Verification means checking accuracy."},
+ {q:"A post that shows only one side may be...",opts:["biased","algorithmic","printed","private"],ans:"biased",ex:"Bias favors one side."},
+ {q:"Which is a Tier 3 media literacy word?",opts:["evidence","credible","algorithm","misleading"],ans:"algorithm",ex:"Algorithm is topic-specific to digital media."},
+ {q:"Why can clickbait be risky?",opts:["It always has long words","It may push readers to click before thinking","It never uses pictures","It is always from a teacher"],ans:"It may push readers to click before thinking",ex:"Clickbait uses dramatic hooks that may not match the facts."}
+];
+const supports=[
+ {cat:"Struggling Readers",t:"Read-aloud partner",d:"Pair students to read each card aloud and stop after each sentence to name the claim."},
+ {cat:"Struggling Readers",t:"Three-clue check",d:"Use this checklist: Who made it? What proof is shown? What is missing?"},
+ {cat:"English Learners",t:"Word frames",d:"Give sentence frames: 'This source is credible because...' and 'This claim may be misleading because...'"},
+ {cat:"English Learners",t:"Picture and word match",d:"Have students sketch source, evidence, and viral before completing context cards."},
+ {cat:"Advanced Learners",t:"Counterclaim challenge",d:"Ask students to write a possible counterclaim and decide what evidence would test it."},
+ {cat:"Advanced Learners",t:"Algorithm discussion",d:"Have students explain how algorithms may create information bubbles."},
+ {cat:"Small Groups",t:"Role cards",d:"Assign roles: source checker, evidence finder, claim reader, and discussion leader."},
+ {cat:"Independent Work",t:"Self-check path",d:"Students complete vocabulary, quiz, and one journal note before teacher conference."},
+ {cat:"Fast Finishers",t:"Rewrite a post",d:"Students turn a misleading viral post into a clear, accurate classroom announcement."}
+];
+const teacherHTML=[
+ ["Materials","Devices or printed screenshots, projector, student headphones if needed, and a class discussion chart."],
+ ["Before Activity","Ask: 'What makes you pause before sharing a post?' Preview source, claim, evidence, and verify."],
+ ["During Activity","Students complete vocabulary first, then context practice, detective tasks, quiz, and one journal reflection."],
+ ["After Discussion","Compare two sample posts and ask students to defend which is more credible using vocabulary."],
+ ["Misconception Watchlist","Many likes do not prove truth. A confident tone is not evidence. A viral post still needs checking."],
+ ["Differentiation Tips","Use partner reading, sentence frames, role cards, and extension counterclaims."],
+ ["Pacing","5 min start, 10 min vocabulary, 10 min practice, 8 min quiz/journal, 7 min discussion or print report."],
+ ["Extension","Students create a classroom 'pause before sharing' checklist."],
+ ["Assumptions Note","Designed for mixed reading levels and high social media exposure in a 40-minute grade 5 lesson."]
+];
+
+let state={
+ identity:{name:"",className:"",date:"",teacher:""},
+ learned:{}, context:{}, detective:{}, quiz:{answers:{},attempts:0,best:0,last:0},
+ notes:[], teacherNotes:"", favs:{}
+};
+
+function $(id){return document.getElementById(id)}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));updateProgress();renderFinal()}
+function setStatus(id,msg,cls="ok"){const el=$(id); if(el){el.className="status "+cls;el.textContent=msg; setTimeout(()=>{if(el.textContent===msg)el.textContent=""},3000)}}
+function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function init(){
+  $("dateField").value=new Date().toISOString().slice(0,10);
+  $("nav").innerHTML=sections.map(([id,label])=>`<button onclick="show('${id}')" id="nav_${id}">${label}</button>`).join("");
+  $("teacherPack").innerHTML=teacherHTML.map(x=>`<div class="card"><h3>${x[0]}</h3><p>${x[1]}</p></div>`).join("");
+  loadState(false); renderVocab(); renderContexts(); renderDetectives(); renderQuiz(); renderNotes(); renderSupports(); renderFinal(); show("start");
+}
+function show(id){
+  sections.forEach(([sid])=>{$(sid).classList.toggle("active",sid===id);$("nav_"+sid).classList.toggle("active",sid===id)});
+  if(id==="final")renderFinal();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function loadState(toast){
+  try{const raw=localStorage.getItem(KEY); if(raw) state={...state,...JSON.parse(raw)};}catch(e){}
+  $("studentName").value=state.identity.name||"";
+  $("className").value=state.identity.className||"";
+  $("dateField").value=state.identity.date||$("dateField").value;
+  $("teacherName").value=state.identity.teacher||"";
+  $("teacherNotes").value=state.teacherNotes||"";
+  renderVocab();renderContexts();renderDetectives();renderQuiz();renderNotes();renderSupports();updateProgress();renderFinal();
+  if(toast)setStatus("startStatus","Saved session loaded.");
+}
+function saveStart(){
+  const name=$("studentName").value.trim(), cls=$("className").value.trim(), date=$("dateField").value;
+  if(!name||!cls||!date){setStatus("startStatus","Please enter student name, class or section, and date.","no");return}
+  state.identity={name,className:cls,date,teacher:$("teacherName").value.trim()};
+  save(); setStatus("startStatus","Student information saved. Lesson started."); show("vocab");
+}
+function updateProgress(){
+  const learned=Object.values(state.learned).filter(Boolean).length;
+  const notes=state.notes.length;
+  const best=state.quiz.best||0;
+  const total=Math.min(100,Math.round((learned/10)*40+(best/5)*35+Math.min(notes,3)/3*25));
+  $("hello").textContent=state.identity.name?`Welcome, ${state.identity.name}.`:"Welcome, learner.";
+  $("progressText").textContent=`Vocabulary learned: ${learned}/10 • Best quiz: ${best}/5 • Journal notes: ${notes}`;
+  $("meterFill").style.width=total+"%";
+}
+function renderVocab(){
+  const q=($("vSearch")?.value||"").toLowerCase(), tier=$("vTier")?.value||"all", sort=$("vSort")?.value||"az";
+  let list=vocab.filter(v=>(tier==="all"||v.tier===tier)&&(v.w+v.d+v.c).toLowerCase().includes(q));
+  list.sort((a,b)=> sort==="tier" ? a.tier.localeCompare(b.tier)||a.w.localeCompare(b.w) : sort==="learned" ? ((state.learned[b.w]?1:0)-(state.learned[a.w]?1:0))||a.w.localeCompare(b.w) : a.w.localeCompare(b.w));
+  $("vocabList").innerHTML=list.length?list.map(v=>`
+    <article class="card word">
+      <h3>${v.w} <span class="pill">${v.tier}</span> ${state.learned[v.w]?'<span class="pill">Learned</span>':''}</h3>
+      <p><strong>Context:</strong> ${v.c}</p>
+      <div id="def_${v.w}" class="hiddenDef">
+        <p><strong>Definition:</strong> ${v.d}</p><p><strong>Why it matters:</strong> ${v.m}</p>
+        <p><strong>Example / non-example:</strong> ${v.e}</p><p><strong>Quick practice:</strong> ${v.p}</p>
+      </div>
+      <button onclick="toggleDef('${v.w}')">Reveal Definition</button>
+      <button class="good" onclick="toggleLearned('${v.w}')">${state.learned[v.w]?'Mark Not Yet':'Mark Learned'}</button>
+    </article>`).join(""):"<p class='small'>No vocabulary words match your search.</p>";
+}
+function toggleDef(w){const el=$("def_"+w);el.style.display=el.style.display==="block"?"none":"block"}
+function toggleLearned(w){state.learned[w]=!state.learned[w];save();renderVocab();setStatus("startStatus",state.learned[w]?`${w} marked learned.`:`${w} marked not yet.`)}
+function resetLearned(){if(confirm("Reset all learned vocabulary marks?")){state.learned={};save();renderVocab();alert("Learned progress reset.")}}
+function renderContexts(){
+  $("contextList").innerHTML=contexts.map((c,i)=>`
+    <div class="card">
+      <h3>Scenario ${i+1}</h3><p>${c.text}</p>
+      <label for="ctx_${i}">Best vocabulary word</label>
+      <select id="ctx_${i}"><option value="">Choose...</option>${vocab.map(v=>`<option ${state.context[i]?.word===v.w?"selected":""}>${v.w}</option>`).join("")}</select>
+      <label for="ctxe_${i}">Explain your evidence</label>
+      <textarea id="ctxe_${i}">${esc(state.context[i]?.evidence||"")}</textarea>
+      <button class="primary" onclick="checkContext(${i})">Check Scenario</button>
+      <div class="feedback" id="ctxf_${i}">${state.context[i]?.feedback||""}</div>
+    </div>`).join("");
+}
+function checkContext(i){
+  const word=$("ctx_"+i).value, ev=$("ctxe_"+i).value.trim();
+  if(!word||ev.length<8){$("ctxf_"+i).innerHTML="<span class='no'>Choose a word and write at least one evidence sentence.</span>";return}
+  const ok=word===contexts[i].ans;
+  const msg=`<strong class="${ok?'ok':'no'}">${ok?'Correct':'Try again'}</strong> — ${contexts[i].ex}`;
+  state.context[i]={word,evidence:ev,correct:ok,feedback:msg}; save(); $("ctxf_"+i).innerHTML=msg;
+}
+function renderDetectives(){
+  $("detectiveList").innerHTML=detectives.map((d,i)=>{
+    if(d.type==="response")return `<div class="card"><h3>${d.title}</h3><p>${d.q}</p><textarea id="det_${i}">${esc(state.detective[i]?.response||"")}</textarea><button class="primary" onclick="saveDetectiveResponse(${i})">Save Response</button><div id="detf_${i}" class="feedback">${state.detective[i]?.feedback||""}</div></div>`;
+    return `<div class="card"><h3>${d.title}</h3><p>${d.q}</p><select id="det_${i}"><option value="">Choose...</option>${d.opts.map(o=>`<option ${state.detective[i]?.answer===o?"selected":""}>${o}</option>`).join("")}</select><button class="primary" onclick="checkDetective(${i})">Check</button><div id="detf_${i}" class="feedback">${state.detective[i]?.feedback||""}</div></div>`;
+  }).join("");
+}
+function checkDetective(i){
+  const ans=$("det_"+i).value; if(!ans){$("detf_"+i).innerHTML="<span class='no'>Choose an answer first.</span>";return}
+  const ok=ans===detectives[i].ans, msg=`<strong class="${ok?'ok':'no'}">${ok?'Correct':'Not yet'}</strong> — ${detectives[i].ex}`;
+  state.detective[i]={answer:ans,correct:ok,feedback:msg}; save(); $("detf_"+i).innerHTML=msg;
+}
+function saveDetectiveResponse(i){
+  const r=$("det_"+i).value.trim();
+  if(r.length<20){$("detf_"+i).innerHTML="<span class='no'>Write at least 20 characters to explain your thinking.</span>";return}
+  state.detective[i]={response:r,complete:true,feedback:"<span class='ok'>Constructed response saved.</span>"}; save(); $("detf_"+i).innerHTML=state.detective[i].feedback;
+}
+function renderQuiz(){
+  $("attempts").textContent=state.quiz.attempts||0; $("bestScore").textContent=(state.quiz.best||0)+"/5";
+  $("quizList").innerHTML=quiz.map((q,i)=>`<div class="card"><h3>Question ${i+1}</h3><p>${q.q}</p>${q.opts.map(o=>`<label><input type="radio" name="q${i}" value="${esc(o)}" ${state.quiz.answers[i]===o?"checked":""}> ${o}</label>`).join("")}<div id="qf_${i}" class="feedback"></div></div>`).join("");
+}
+function checkQuiz(){
+  let score=0, all=true; state.quiz.answers={};
+  quiz.forEach((q,i)=>{
+    const picked=document.querySelector(`input[name=q${i}]:checked`);
+    if(!picked){all=false;$("qf_"+i).innerHTML="<span class='no'>Choose an answer.</span>";return}
+    const val=picked.value; state.quiz.answers[i]=val; const ok=val===q.ans; if(ok)score++;
+    $("qf_"+i).innerHTML=`<strong class="${ok?'ok':'no'}">${ok?'Correct':'Incorrect'}</strong> — ${q.ex}`;
+  });
+  if(!all){setStatus("quizStatus","Answer every question before submitting.","no");return}
+  state.quiz.attempts=(state.quiz.attempts||0)+1; state.quiz.last=score; state.quiz.best=Math.max(state.quiz.best||0,score); save();
+  $("attempts").textContent=state.quiz.attempts; $("bestScore").textContent=state.quiz.best+"/5";
+  setStatus("quizStatus",`Quiz checked. Score: ${score}/5. ${score>=4?'Strong work.':'Review feedback and retry.'}`,score>=4?"ok":"maybe");
+}
+function retryQuiz(){if(confirm("Clear current quiz answers and retry?")){state.quiz.answers={};save();renderQuiz();setStatus("quizStatus","Quiz ready for another try.")}}
+function saveNote(){
+  const type=$("noteType").value,title=$("noteTitle").value.trim(),text=$("noteText").value.trim(),id=$("editNoteId").value;
+  if(!title||!text){setStatus("journalStatus","Add a title and note before saving.","no");return}
+  if(id){const n=state.notes.find(n=>n.id===id); if(n){n.type=type;n.title=title;n.text=text;n.updated=new Date().toLocaleString();}}
+  else state.notes.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),type,title,text,created:new Date().toLocaleString(),updated:""});
+  save();clearNoteForm();renderNotes();setStatus("journalStatus",id?"Note updated.":"Note saved.");
+}
+function clearNoteForm(){$("editNoteId").value="";$("noteTitle").value="";$("noteText").value="";$("noteType").value="Reflection"}
+function renderNotes(){
+  const q=($("jSearch")?.value||"").toLowerCase(), f=$("jFilter")?.value||"All", s=$("jSort")?.value||"new";
+  let notes=[...state.notes].filter(n=>(f==="All"||n.type===f)&&(n.title+n.text+n.type).toLowerCase().includes(q));
+  notes.sort((a,b)=>s==="old"?a.created.localeCompare(b.created):s==="type"?a.type.localeCompare(b.type):b.created.localeCompare(a.created));
+  $("noteList").innerHTML=notes.length?notes.map(n=>`<div class="noteItem"><span class="pill">${n.type}</span><h3>${esc(n.title)}</h3><p>${esc(n.text)}</p><p class="small">Created: ${n.created}${n.updated?" • Updated: "+n.updated:""}</p><button onclick="editNote('${n.id}')">Edit</button><button class="danger" onclick="deleteNote('${n.id}')">Delete</button></div>`).join(""):"<p class='small'>No journal notes yet.</p>";
+}
+function editNote(id){const n=state.notes.find(n=>n.id===id);if(!n)return;$("editNoteId").value=n.id;$("noteType").value=n.type;$("noteTitle").value=n.title;$("noteText").value=n.text;show("journal");setStatus("journalStatus","Editing note. Save when ready.","maybe")}
+function deleteNote(id){if(confirm("Delete this note?")){state.notes=state.notes.filter(n=>n.id!==id);save();renderNotes();setStatus("journalStatus","Note deleted.")}}
+function saveTeacherNotes(){state.teacherNotes=$("teacherNotes").value.trim();save();setStatus("teacherStatus","Teacher notes saved.")}
+function clearTeacherNotes(){if(confirm("Clear teacher notes?")){$("teacherNotes").value="";state.teacherNotes="";save();setStatus("teacherStatus","Teacher notes cleared.")}}
+function copyTeacherPack(){
+  const text=teacherHTML.map(x=>`${x[0]}: ${x[1]}`).join("\\n")+`\\nTeacher notes: ${$("teacherNotes").value}`;
+  navigator.clipboard.writeText(text).then(()=>setStatus("teacherStatus","Teacher pack copied."),()=>setStatus("teacherStatus","Copy failed. Select and copy manually.","no"));
+}
+function renderSupports(){
+  const f=$("supportFilter")?.value||"All";
+  const list=supports.filter(s=>f==="All"||s.cat===f);
+  $("supportList").innerHTML=list.length?list.map((s,i)=>`<div class="card"><span class="pill">${s.cat}</span><h3>${s.t} ${state.favs[s.t]?"★":""}</h3><p>${s.d}</p><button onclick="copyText('${esc((s.t+': '+s.d).replace(/'/g,"&#39;"))}','support')">Copy Support</button><button class="good" onclick="toggleFav('${s.t}')">${state.favs[s.t]?"Unfavorite":"Favorite"}</button></div>`).join(""):"<p class='small'>No supports match this filter.</p>";
+}
+function copyText(text,type){navigator.clipboard.writeText(text).then(()=>alert(type==="support"?"Support copied.":"Copied."))}
+function toggleFav(t){state.favs[t]=!state.favs[t];save();renderSupports()}
+function clearFavorites(){if(confirm("Clear favorite supports?")){state.favs={};save();renderSupports();alert("Favorites cleared.")}}
+function summaryData(){
+  const learned=Object.values(state.learned).filter(Boolean).length, ctx=Object.values(state.context).filter(x=>x.correct).length, det=Object.values(state.detective).filter(x=>x.correct||x.complete).length;
+  const reflection=state.notes.some(n=>n.type==="Reflection"&&n.text.length>20)?"Complete":"Needs attention";
+  return {learned,ctx,det,reflection,best:state.quiz.best||0,notes:state.notes.length};
+}
+function renderFinal(){
+  if(!$("finalSummary"))return;
+  const s=summaryData(), id=state.identity;
+  $("finalSummary").innerHTML=`
+    <div class="grid two">
+      <div class="card"><h3>Student Identity</h3><p><strong>Name:</strong> ${esc(id.name||"Not entered")}</p><p><strong>Class:</strong> ${esc(id.className||"Not entered")}</p><p><strong>Date:</strong> ${esc(id.date||"Not entered")}</p><p><strong>Teacher:</strong> ${esc(id.teacher||"Not entered")}</p></div>
+      <div class="card"><h3>Learning Summary</h3><p><strong>Vocabulary progress:</strong> ${s.learned}/10 learned</p><p><strong>Context correct:</strong> ${s.ctx}/${contexts.length}</p><p><strong>Word detective:</strong> ${s.det}/${detectives.length}</p><p><strong>Best quiz score:</strong> ${s.best}/5</p><p><strong>Journal notes:</strong> ${s.notes}</p><p><strong>Reflection quality:</strong> ${s.reflection}</p><p><strong>Teacher notes:</strong> ${state.teacherNotes?"Saved":"No saved teacher notes"}</p></div>
+    </div>`;
+}
+function reportText(){
+  const id=state.identity,s=summaryData();
+  return `Spotting Fake News in Viral Posts Report
+Student: ${id.name}
+Class: ${id.className}
+Date: ${id.date}
+Teacher: ${id.teacher||""}
+
+Vocabulary learned: ${s.learned}/10
+Context correct: ${s.ctx}/${contexts.length}
+Word detective complete: ${s.det}/${detectives.length}
+Best quiz score: ${s.best}/5
+Journal count: ${s.notes}
+Reflection: ${s.reflection}
+
+Notes:
+${state.notes.map(n=>`[${n.type}] ${n.title}: ${n.text}`).join("\\n")}
+
+Teacher notes:
+${state.teacherNotes}`;
+}
+function downloadTXT(){download("student_fake_news_report.txt",reportText(),"text/plain")}
+function downloadCSV(){
+  const rows=[["Field","Value"],["Student",state.identity.name],["Class",state.identity.className],["Date",state.identity.date],["Teacher",state.identity.teacher],["Vocabulary Learned",summaryData().learned+"/10"],["Best Quiz",summaryData().best+"/5"],["Journal Notes",state.notes.length]];
+  download("student_fake_news_report.csv",rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\\n"),"text/csv");
+}
+function exportJSON(){download("fake_news_vocab_progress.json",JSON.stringify(state,null,2),"application/json");setStatus("finalStatus","Progress JSON exported.")}
+function importJSON(e){
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{try{const data=JSON.parse(reader.result); if(!data.identity||!data.quiz)throw Error(); state=data;save();loadState(false);setStatus("finalStatus","Progress imported.");}catch(err){setStatus("finalStatus","Import failed. Choose a valid progress JSON file.","no")}};
+  reader.readAsText(file);
+}
+function resetAll(){if(confirm("Clear all saved progress for this app?")){localStorage.removeItem(KEY);location.reload()}}
+function downloadPNG(){
+  const c=$("summaryCanvas"),x=c.getContext("2d"),s=summaryData(),id=state.identity;
+  x.fillStyle="#f6f7fb";x.fillRect(0,0,c.width,c.height);
+  x.fillStyle="#3157d5";x.fillRect(0,0,c.width,115);
+  x.fillStyle="#fff";x.font="bold 36px system-ui";x.fillText("Fake News Vocabulary Summary",40,65);
+  x.font="20px system-ui";x.fillText("5th Grade Media Literacy",40,95);
+  x.fillStyle="#1d2433";x.font="bold 28px system-ui";x.fillText(id.name||"Student",40,165);
+  x.font="20px system-ui";x.fillText(`Class: ${id.className||"-"}   Date: ${id.date||"-"}`,40,200);
+  const items=[`Vocabulary learned: ${s.learned}/10`,`Best quiz score: ${s.best}/5`,`Context correct: ${s.ctx}/${contexts.length}`,`Journal notes: ${s.notes}`,`Reflection: ${s.reflection}`];
+  x.font="24px system-ui";items.forEach((t,i)=>x.fillText(t,70,260+i*46));
+  x.strokeStyle="#3157d5";x.lineWidth=5;x.strokeRect(35,135,830,340);
+  c.toBlob(blob=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="summary_card.png";a.click();URL.revokeObjectURL(a.href);setStatus("finalStatus","Summary card PNG downloaded.")});
+}
+init();
+</script>
+</body>
+</html>
